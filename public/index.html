@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <title>Chat di famiglia</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Schermata: serve un invito -->
+  <section id="screen-noinvite" class="screen center" hidden>
+    <div class="card">
+      <h1>🔒 Chat di famiglia</h1>
+      <p>Questa chat è privata. Per entrare ti serve un <strong>link di invito</strong> da chi la gestisce.</p>
+      <p class="muted">Se avevi già un account su questo dispositivo e non lo vedi più, probabilmente i dati del browser sono stati cancellati: chiedi un nuovo invito.</p>
+    </div>
+  </section>
+
+  <!-- Schermata: registrazione con invito -->
+  <section id="screen-register" class="screen center" hidden>
+    <form id="register-form" class="card">
+      <h1>🔒 Benvenuto nella chat di famiglia</h1>
+      <p>Sei stato invitato. Scegli il nome con cui gli altri ti vedranno.</p>
+      <label for="register-name">Il tuo nome</label>
+      <input id="register-name" maxlength="40" autocomplete="nickname" required placeholder="Es. Nonna Lucia">
+      <button type="submit">Entra</button>
+      <p class="muted small">Le tue chiavi di cifratura vengono create in questo browser e non lo lasciano mai.
+        Usa sempre questo stesso dispositivo e browser: se cancelli i dati del browser servirà un nuovo invito.</p>
+      <p id="register-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- Schermata principale -->
+  <section id="screen-main" class="screen" hidden>
+    <aside id="sidebar">
+      <header class="bar">
+        <strong>🔒 Chat di famiglia</strong>
+        <button id="btn-people" class="ghost" title="Persone e inviti">👥</button>
+      </header>
+      <ul id="conversations"></ul>
+      <footer class="me muted small" id="me-label"></footer>
+    </aside>
+
+    <main id="chat">
+      <header class="bar">
+        <button id="btn-back" class="ghost only-mobile" title="Indietro">←</button>
+        <strong id="chat-title"></strong>
+        <button id="btn-verify" class="ghost" hidden>Verifica 🔑</button>
+      </header>
+      <div id="key-warning" class="warning" hidden>
+        <span id="key-warning-text"></span>
+        <button id="btn-accept-key" class="small-btn">Ho verificato, accetta</button>
+      </div>
+      <div id="messages" aria-live="polite"></div>
+      <form id="composer">
+        <textarea id="composer-input" rows="1" placeholder="Scrivi un messaggio…" maxlength="4000"></textarea>
+        <button type="submit" title="Invia">Invia</button>
+      </form>
+      <p id="status" class="status small"></p>
+    </main>
+  </section>
+
+  <!-- Finestra: persone e inviti -->
+  <dialog id="dlg-people">
+    <form method="dialog" class="dlg-head"><strong>Persone</strong><button class="ghost">✕</button></form>
+    <ul id="people-list"></ul>
+    <div id="admin-tools" hidden>
+      <h3>Invita una persona</h3>
+      <p class="small muted">Crea un link personale e mandalo solo alla persona che vuoi far entrare
+        (meglio a voce, per messaggio privato o di persona). Si usa una volta sola e scade dopo 3 giorni.</p>
+      <button id="btn-invite">Crea link di invito</button>
+      <div id="invite-box" hidden>
+        <input id="invite-link" readonly>
+        <button id="btn-copy" class="small-btn">Copia</button>
+      </div>
+    </div>
+    <hr>
+    <p class="small muted">Il tuo codice di sicurezza personale serve a confrontare le chiavi con gli altri.
+      Apri una conversazione privata e premi «Verifica 🔑».</p>
+    <button id="btn-delete-me" class="danger small-btn">Elimina il mio account</button>
+  </dialog>
+
+  <!-- Finestra: verifica chiave -->
+  <dialog id="dlg-verify">
+    <form method="dialog" class="dlg-head"><strong>Verifica la cifratura</strong><button class="ghost">✕</button></form>
+    <p>Confronta questo codice con <strong id="verify-name"></strong>, di persona o al telefono.
+      Se sui due telefoni è identico, nessuno può leggere i vostri messaggi.</p>
+    <p id="verify-code" class="code"></p>
+  </dialog>
+</body>
+</html>

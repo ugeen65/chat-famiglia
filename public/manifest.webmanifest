@@ -1,0 +1,9 @@
+{
+  "name": "Chat di famiglia",
+  "short_name": "Famiglia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f2ee",
+  "theme_color": "#1f6f5c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

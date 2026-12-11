@@ -1,0 +1,23 @@
+[Unit]
+Description=Chat di famiglia
+After=network.target
+
+[Service]
+User=chatfamiglia
+WorkingDirectory=/opt/chat-famiglia
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+Environment=DATA_DIR=/var/lib/chat-famiglia
+# Metti qui il tuo indirizzo, serve per stampare il link del primo avvio
+Environment=PUBLIC_URL=https://chat.esempio.it
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+StateDirectory=chat-famiglia
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

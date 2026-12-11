@@ -1,0 +1,7 @@
+# Sostituisci chat.esempio.it con il tuo dominio.
+# Caddy ottiene e rinnova da solo il certificato HTTPS.
+chat.esempio.it {
+	reverse_proxy 127.0.0.1:3000 {
+		flush_interval -1
+	}
+}
