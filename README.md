@@ -1,9 +1,174 @@
-# 🔒 Chat di famiglia
+# 🔒 Chat di famiglia (Family Chat)
+
+**English** · [Italiano](#italiano)
+
+A **text-only**, **end-to-end encrypted** chat that people can join **by invitation only**.
+It runs in the browser (computer or phone), with no app to install.
+
+![The family chat open in the browser](docs/screenshot.png)
+
+- **End-to-end encryption**: messages are encrypted in the sender's browser and decrypted
+  only in the recipients' browsers. The server stores nothing but unreadable data: not
+  even the person running it can read the messages.
+- **Approved people only**: the administrator (you) creates a personal invitation link for
+  each person. Each link works only once and expires after 3 days. You can remove a person
+  at any time.
+- **One group chat, "Famiglia"** (Family), plus **private conversations** between two people.
+- **Security code**: in a private conversation, «Verifica 🔑» (Verify) shows a code to
+  compare by voice. If it is the same on both phones, nobody is in the middle.
+- **Easy to host**: a single Node.js program, with **no dependencies** to download and no
+  database to install (the data are files in the `data/` folder).
+
+> The app's interface is in Italian. The buttons mentioned here are given in Italian, with
+> a translation.
+
+## Try it on your computer (5 minutes)
+
+On Debian:
+
+```bash
+sudo apt install nodejs git
+git clone https://github.com/ugeen65/chat-famiglia.git
+cd chat-famiglia
+node server.js
+```
+
+On first start the terminal prints a link like this ("open this link to create your
+administrator account"):
+
+```
+=== PRIMO AVVIO ===
+Apri questo link per creare il tuo account di amministratore:
+http://localhost:3000/#invito=AbCd...
+```
+
+Open it in the browser, choose your name and you are in. To try it with a second person,
+press 👥 → «Crea link di invito» (Create invitation link) and open the link in a private
+window.
+
+> Locally it works only on `localhost`. To let others use it you need an **https** address
+> (see below): browsers allow encryption only on secure connections.
+
+## Put it online for your family
+
+You need:
+
+1. **An always-on computer reachable from the internet**: the simplest option is a small
+   virtual server (VPS) running Debian, for a few euros a month (Hetzner, OVH, Contabo, …).
+   Alternatively, a computer at home with port 443 open on the router.
+2. **A domain name** pointing to that computer's IP address, for example
+   `chat.yourdomain.com`. A free subdomain (e.g. DuckDNS) works too.
+
+Then, on the server, as a user with `sudo`:
+
+```bash
+# 1. Required programs (Caddy handles the https certificate by itself)
+sudo apt update
+sudo apt install nodejs git caddy
+
+# 2. Download the chat and create a dedicated user
+sudo git clone https://github.com/ugeen65/chat-famiglia.git /opt/chat-famiglia
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin chatfamiglia
+
+# 3. Automatic start as a service
+sudo cp /opt/chat-famiglia/deploy/chat-famiglia.service /etc/systemd/system/
+sudo nano /etc/systemd/system/chat-famiglia.service   # set PUBLIC_URL to your domain
+sudo systemctl daemon-reload
+sudo systemctl enable --now chat-famiglia
+
+# 4. https with Caddy
+sudo cp /opt/chat-famiglia/deploy/Caddyfile /etc/caddy/Caddyfile
+sudo nano /etc/caddy/Caddyfile                         # replace chat.esempio.it with your domain
+sudo systemctl reload caddy
+
+# 5. Read the first-start link
+sudo journalctl -u chat-famiglia | grep invito=
+```
+
+Open that link from **your own** phone or computer: you will become the administrator.
+If the link is no longer in the logs, run `sudo systemctl restart chat-famiglia`: until
+someone has created the account, a new one is printed at every start.
+
+If you use a firewall (`ufw`), open ports 80 and 443: `sudo ufw allow 80,443/tcp`.
+
+### Updating
+
+```bash
+cd /opt/chat-famiglia && sudo git pull && sudo systemctl restart chat-famiglia
+```
+
+### Backup
+
+All the data are in `/var/lib/chat-famiglia/` (locally: in the `data/` folder). Copy that
+folder to make a backup. It contains only encrypted messages, names and public keys:
+without the participants' phones the messages remain unreadable.
+
+## How to use it
+
+- **Invite someone** (administrator only): 👥 → «Crea link di invito» (Create invitation
+  link) → «Copia» (Copy), then send the link to that person only. Whoever opens the link
+  chooses a name and is in.
+- **Remove someone**: 👥 → «Rimuovi» (Remove). The person loses access immediately and your
+  private conversation is deleted from the server.
+- **Verify the encryption**: open the private conversation with a person → «Verifica 🔑»
+  (Verify) and compare the code by voice or in person.
+- **On the phone**: choose "Add to Home screen" from the browser menu to have it like an app.
+
+### Important: one account = one device
+
+Each person's secret key is created and **stays inside the browser** used to register, and
+never leaves the device. Therefore:
+
+- everyone must always use the same phone/computer and the same browser;
+- if the browser data are cleared, the phone is replaced or private browsing is used, the
+  account is lost: the administrator removes the old account and sends a new invitation.
+  Old messages will no longer be readable on the new account;
+- people who join later do not see messages written before they arrived (those were
+  encrypted only for the people already there).
+
+## How the encryption works (for the curious)
+
+Everything uses the browser's Web Crypto API, with no external libraries:
+
+- each person has an **ECDH P-256** key pair; the private key is created as
+  *non-exportable* and stored in IndexedDB;
+- a shared key is derived for each pair of people with ECDH + HKDF-SHA-256;
+- each message is encrypted with **AES-256-GCM** separately for each recipient (including
+  the sender), with a random IV. The message ID, sender, conversation and recipient are
+  authenticated together with the text, so the server cannot alter them or move a message
+  from one conversation to another;
+- the browser remembers each person's key and warns with ⚠️ if it changes (a possible
+  interception attempt): in that case, verify the security code.
+
+What the server **can** see: names, who writes to whom and when, and message length. What
+it **cannot** see: the content.
+
+Known limits of this first version: no forward secrecy (anyone who steals the phone and the
+key can decrypt old messages stored on the server); no attachments, text only; no push
+notifications when the app is closed.
+
+## Structure
+
+```
+server.js            HTTP server (API, real-time notifications, static files)
+public/              web app (HTML, CSS, JavaScript with the encryption)
+deploy/              example configurations for systemd and Caddy
+data/                data (created on first start, excluded from git)
+```
+
+Environment variables: `PORT` (3000), `HOST` (127.0.0.1), `DATA_DIR` (`./data`),
+`PUBLIC_URL` (used only to print the first-start link).
+
+---
+
+<a id="italiano"></a>
+
+# 🔒 Chat di famiglia (Italiano)
+
+[English](#-chat-di-famiglia-family-chat) · **Italiano**
 
 Una chat **solo testo**, **cifrata end-to-end**, a cui si entra **solo su invito**.
 Si usa dal browser (computer o telefono), senza installare app.
-
-![La chat di famiglia aperta nel browser](docs/screenshot.png)
 
 - **Cifratura end-to-end**: i messaggi vengono cifrati nel browser di chi scrive e
   decifrati solo nel browser di chi li riceve. Il server conserva soltanto dati
