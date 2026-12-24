@@ -3,6 +3,8 @@
 Una chat **solo testo**, **cifrata end-to-end**, a cui si entra **solo su invito**.
 Si usa dal browser (computer o telefono), senza installare app.
 
+![La chat di famiglia aperta nel browser](docs/screenshot.png)
+
 - **Cifratura end-to-end**: i messaggi vengono cifrati nel browser di chi scrive e
   decifrati solo nel browser di chi li riceve. Il server conserva soltanto dati
   illeggibili: nemmeno chi gestisce il server può leggerli.
